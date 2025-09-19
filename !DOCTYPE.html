@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DASS-21 Mental Health Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QR Code Library -->
+    <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        /* Custom styles for the toggle switch */
+        .toggle-switch-bg:checked {
+            background-color: #3b82f6; /* blue-600 */
+        }
+        .toggle-switch-bg:checked .toggle-switch-knob {
+            transform: translateX(100%);
+        }
+        /* Styles for the gauge needle transition */
+        #gauge-needle {
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+        .results-card, .qr-card {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+         input[type="radio"]:checked + .option-label {
+            background-color: #38bdf8; /* sky-500 */
+            color: white;
+            border-color: #0284c7; /* sky-600 */
+        }
+         .option-label:hover {
+            background-color: #e0f2fe; /* light-blue-100 */
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <div class="container mx-auto max-w-4xl p-4 sm:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl sm:text-5xl font-bold text-gray-800">Mental Wellness Check-in</h1>
+            <p class="text-lg text-gray-600 mt-2">Based on the DASS-21 Scale</p>
+        </header>
+
+        <main id="assessment-container" class="bg-white p-6 sm:p-10 rounded-2xl shadow-lg">
+            <div class="prose max-w-none mb-8">
+                <h2 class="text-2xl font-semibold text-gray-700">Instructions</h2>
+                <p>Please read each statement and select the option that indicates how much the statement applied to you <strong>over the past week</strong>. There are no right or wrong answers.</p>
+            </div>
+
+            <form id="dass-form">
+                <div id="questions-container" class="space-y-8">
+                    <!-- Questions will be dynamically inserted here -->
+                </div>
+                <div class="mt-12 text-center">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-lg shadow-md transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300 text-xl">
+                        Calculate My Results
+                    </button>
+                </div>
+            </form>
+             <div id="error-message" class="mt-6 text-center text-red-600 font-semibold hidden"></div>
+        </main>
+
+        <section id="results-section" class="mt-12 hidden">
+             <div class="bg-white p-6 sm:p-10 rounded-2xl shadow-lg results-card opacity-0 transform scale-95">
+                <h2 class="text-3xl font-bold text-center mb-6 text-gray-800">Your Results</h2>
+                
+                <!-- Toggle Switches -->
+                <div class="flex justify-center space-x-2 sm:space-x-4 mb-6" id="scale-toggles">
+                    <button data-scale="depression" class="scale-toggle bg-blue-500 text-white py-2 px-6 rounded-full font-semibold">Depression</button>
+                    <button data-scale="anxiety" class="scale-toggle bg-gray-200 text-gray-700 py-2 px-6 rounded-full font-semibold">Anxiety</button>
+                    <button data-scale="stress" class="scale-toggle bg-gray-200 text-gray-700 py-2 px-6 rounded-full font-semibold">Stress</button>
+                </div>
+
+                <!-- Gauge Visualization -->
+                <div class="max-w-md mx-auto">
+                    <svg id="gauge" viewBox="0 0 100 57" class="w-full">
+                        <!-- Gauge Arcs -->
+                        <path id="arc-normal" d="M 5 50 A 45 45 0 0 1 95 50" stroke="#4ade80" stroke-width="10" fill="none" />
+                        <path id="arc-mild" d="M 5 50 A 45 45 0 0 1 95 50" stroke="#60a5fa" stroke-width="10" fill="none" stroke-dasharray="141.37" stroke-dashoffset="141.37" />
+                        <path id="arc-moderate" d="M 5 50 A 45 45 0 0 1 95 50" stroke="#facc15" stroke-width="10" fill="none" stroke-dasharray="141.37" stroke-dashoffset="141.37" />
+                        <path id="arc-severe" d="M 5 50 A 45 45 0 0 1 95 50" stroke="#fb923c" stroke-width="10" fill="none" stroke-dasharray="141.37" stroke-dashoffset="141.37" />
+                        <path id="arc-extremely" d="M 5 50 A 45 45 0 0 1 95 50" stroke="#f87171" stroke-width="10" fill="none" stroke-dasharray="141.37" stroke-dashoffset="141.37" />
+                        
+                        <!-- Needle -->
+                        <g id="gauge-needle" style="transform-origin: 50px 50px; transform: rotate(-90deg);">
+                             <circle cx="50" cy="50" r="2.5" fill="#1f2937" />
+                             <path d="M 50 50 L 50 10" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round" />
+                        </g>
+
+                        <!-- Text Readout -->
+                        <text id="gauge-score" x="50" y="38" text-anchor="middle" class="text-4xl font-bold" fill="#111827">0</text>
+                        <text id="gauge-level" x="50" y="48" text-anchor="middle" class="text-lg font-medium" fill="#4b5563">Normal</text>
+                    </svg>
+                </div>
+
+                 <div class="mt-8 prose max-w-none bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-lg">
+                    <h4 class="font-bold">Important Disclaimer</h4>
+                    <p>This tool is not a substitute for professional medical advice. If you are experiencing significant emotional difficulties, please consult with a qualified healthcare professional.</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- QR Code Section -->
+        <section id="share-section" class="mt-12 text-center">
+            <button id="generate-qr-btn" class="bg-gray-700 hover:bg-gray-800 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-gray-300">
+                Share this App
+            </button>
+            <div id="qr-code-container" class="mt-8 hidden">
+                <div class="bg-white p-6 inline-block rounded-2xl shadow-lg qr-card opacity-0 transform scale-95">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4">Scan to Open</h3>
+                    <div id="qrcode" class="flex justify-center"></div>
+                    <p class="text-gray-500 mt-2 text-sm">Open the camera on your phone and point it at this code.</p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        const questions = [
+            { text: "I found it hard to wind down", scale: 's' }, { text: "I was aware of dryness of my mouth", scale: 'a' }, { text: "I couldn’t seem to experience any positive feeling at all", scale: 'd' }, { text: "I experienced breathing difficulty (e.g. excessively rapid breathing, breathlessness in the absence of physical exertion)", scale: 'a' }, { text: "I found it difficult to work up the initiative to do things", scale: 'd' }, { text: "I tended to over-react to situations", scale: 's' }, { text: "I experienced trembling (e.g. in the hands)", scale: 'a' }, { text: "I felt that I was using a lot of nervous energy", scale: 's' }, { text: "I was worried about situations in which I might panic and make a fool of myself", scale: 'a' }, { text: "I felt that I had nothing to look forward to", scale: 'd' }, { text: "I found myself getting agitated", scale: 's' }, { text: "I found it difficult to relax", scale: 's' }, { text: "I felt down-hearted and blue", scale: 'd' }, { text: "I was intolerant of anything that kept me from getting on with what I was doing", scale: 's' }, { text: "I felt I was close to panic", scale: 'a' }, { text: "I was unable to become enthusiastic about anything", scale: 'd' }, { text: "I felt I wasn’t worth much as a person", scale: 'd' }, { text: "I felt that I was rather touchy", scale: 's' }, { text: "I was aware of the action of my heart in the absence of physical exertion (e.g. sense of heart rate increase, heart missing a beat)", scale: 'a' }, { text: "I felt scared without any good reason", scale: 'a' }, { text: "I felt that life was meaningless", scale: 'd' }
+        ];
+
+        const questionsContainer = document.getElementById('questions-container');
+
+        questions.forEach((q, index) => {
+            const questionIndex = index + 1;
+            const questionCard = document.createElement('div');
+            questionCard.className = 'p-6 rounded-lg border border-gray-200 shadow-sm';
+            let questionHTML = `<p class="text-lg font-medium text-gray-800 mb-4">${questionIndex}. ${q.text}</p><div class="flex flex-wrap gap-4 justify-center">`;
+            for (let i = 0; i <= 3; i++) {
+                questionHTML += `<div class="flex-grow text-center"><input type="radio" id="q${questionIndex}_${i}" name="q${questionIndex}" value="${i}" class="sr-only" required><label for="q${questionIndex}_${i}" class="option-label cursor-pointer block w-full p-3 border-2 border-gray-300 rounded-lg transition-colors duration-200"><span class="text-xl font-bold">${i}</span></label></div>`;
+            }
+            questionHTML += `</div>`;
+            questionCard.innerHTML = questionHTML;
+            questionsContainer.appendChild(questionCard);
+        });
+
+        const dassForm = document.getElementById('dass-form');
+        const errorMessage = document.getElementById('error-message');
+        let finalScores = {}; 
+
+        dassForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const totalQuestions = questions.length;
+            const answeredQuestions = this.querySelectorAll('input[type="radio"]:checked').length;
+
+            if (answeredQuestions < totalQuestions) {
+                errorMessage.textContent = 'Please answer all questions before calculating the results.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+            errorMessage.classList.add('hidden');
+
+            let scores = { d: 0, a: 0, s: 0 };
+            const formData = new FormData(this);
+            let i = 1;
+            for (let value of formData.values()) {
+                scores[questions[i-1].scale] += parseInt(value);
+                i++;
+            }
+            
+            finalScores = {
+                depression: scores.d * 2,
+                anxiety: scores.a * 2,
+                stress: scores.s * 2
+            };
+            displayResults();
+        });
+
+        function getSeverityAndColor(score, type) {
+            const cutoffs = {
+                depression: { normal: 9, mild: 13, moderate: 20, severe: 27, extremely: 42 },
+                anxiety:    { normal: 7, mild: 9, moderate: 14, severe: 19, extremely: 42 },
+                stress:     { normal: 14, mild: 18, moderate: 25, severe: 33, extremely: 42 }
+            };
+            
+            const scale = cutoffs[type];
+            if (score <= scale.normal) return { level: 'Normal', color: '#4ade80' };
+            if (score <= scale.mild) return { level: 'Mild', color: '#60a5fa' };
+            if (score <= scale.moderate) return { level: 'Moderate', color: '#facc15' };
+            if (score <= scale.severe) return { level: 'Severe', color: '#fb923c' };
+            return { level: 'Extremely Severe', color: '#f87171' };
+        }
+
+        function updateGauge(scaleType) {
+            const score = finalScores[scaleType];
+            const { level, color } = getSeverityAndColor(score, scaleType);
+            const gaugeScoreEl = document.getElementById('gauge-score');
+            const gaugeLevelEl = document.getElementById('gauge-level');
+            const needle = document.getElementById('gauge-needle');
+
+            const maxScore = 42; 
+            const scorePercentage = Math.min(score / maxScore, 1);
+            const rotation = -90 + (scorePercentage * 180);
+
+            gaugeScoreEl.textContent = score;
+            gaugeLevelEl.textContent = level;
+            gaugeScoreEl.setAttribute('fill', color);
+            needle.style.transform = `rotate(${rotation}deg)`;
+
+            const arcCutoffs = {
+                depression: { mild: 10/42, moderate: 14/42, severe: 21/42, extremely: 28/42 },
+                anxiety:    { mild: 8/42,  moderate: 10/42, severe: 15/42, extremely: 20/42 },
+                stress:     { mild: 15/42, moderate: 19/42, severe: 26/42, extremely: 34/42 }
+            };
+            const arcs = arcCutoffs[scaleType];
+            const totalLength = 141.37;
+            document.getElementById('arc-mild').style.strokeDashoffset = totalLength * (1 - arcs.mild);
+            document.getElementById('arc-moderate').style.strokeDashoffset = totalLength * (1 - arcs.moderate);
+            document.getElementById('arc-severe').style.strokeDashoffset = totalLength * (1 - arcs.severe);
+            document.getElementById('arc-extremely').style.strokeDashoffset = totalLength * (1 - arcs.extremely);
+        }
+
+        const scaleToggles = document.getElementById('scale-toggles');
+        scaleToggles.addEventListener('click', (e) => {
+            if(e.target.classList.contains('scale-toggle')) {
+                scaleToggles.querySelectorAll('.scale-toggle').forEach(btn => {
+                    btn.classList.remove('bg-blue-500', 'text-white');
+                    btn.classList.add('bg-gray-200', 'text-gray-700');
+                });
+                e.target.classList.add('bg-blue-500', 'text-white');
+                e.target.classList.remove('bg-gray-200', 'text-gray-700');
+                updateGauge(e.target.dataset.scale);
+            }
+        });
+
+        function displayResults() {
+            const resultsSection = document.getElementById('results-section');
+            resultsSection.classList.remove('hidden');
+            
+            updateGauge('depression');
+             scaleToggles.querySelector('[data-scale="depression"]').click();
+
+            setTimeout(() => {
+                const resultsCard = resultsSection.querySelector('.results-card');
+                resultsCard.classList.remove('opacity-0', 'scale-95');
+                resultsCard.classList.add('opacity-100', 'scale-100');
+                resultsSection.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+        
+        // --- QR Code Logic ---
+        const generateQrBtn = document.getElementById('generate-qr-btn');
+        const qrCodeContainer = document.getElementById('qr-code-container');
+        const qrCodeEl = document.getElementById('qrcode');
+        let qrCodeInstance = null; // To hold the QR code object
+
+        generateQrBtn.addEventListener('click', () => {
+            // Clear any previous QR code
+            qrCodeEl.innerHTML = '';
+
+            // Generate the new QR code
+            qrCodeInstance = new QRCode(qrCodeEl, {
+                text: window.location.href,
+                width: 200,
+                height: 200,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+            
+            // Show the container with an animation
+            qrCodeContainer.classList.remove('hidden');
+            setTimeout(() => {
+                const qrCard = qrCodeContainer.querySelector('.qr-card');
+                qrCard.classList.remove('opacity-0', 'scale-95');
+                qrCard.classList.add('opacity-100', 'scale-100');
+                qrCodeContainer.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        });
+
+    </script>
+</body>
+</html>
+
